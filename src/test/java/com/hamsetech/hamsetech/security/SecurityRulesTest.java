@@ -17,6 +17,7 @@ import com.hamsetech.hamsetech.admin.performance.ApiPerformanceMetric;
 import com.hamsetech.hamsetech.admin.performance.PerformanceSnapshot;
 import com.hamsetech.hamsetech.admin.performance.PerformanceThresholds;
 import com.hamsetech.hamsetech.auth.AuthController;
+import com.hamsetech.hamsetech.config.CorsConfig;
 import com.hamsetech.hamsetech.config.SecurityConfig;
 import com.hamsetech.hamsetech.notice.NoticeController;
 import com.hamsetech.hamsetech.notice.NoticeCommentDto;
@@ -49,6 +50,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -73,7 +75,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @WebMvcTest(controllers = {NoticeController.class, AdminController.class, AuthController.class,
         PerformanceMetricsController.class,
         OvertimeRecordController.class})
-@Import({SecurityConfig.class, SessionAuthenticationFilter.class})
+@Import({SecurityConfig.class, CorsConfig.class, SessionAuthenticationFilter.class})
 @ActiveProfiles("test")
 class SecurityRulesTest {
 
@@ -122,6 +124,27 @@ class SecurityRulesTest {
         // "권한 거부"를 상태 코드로 구분할 수 없다. HttpStatusEntryPoint 설정이 살아 있어야 한다.
         mvc.perform(get("/api/notices"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("익명 401 응답에도 허용된 Origin의 CORS 헤더가 포함된다")
+    void anonymous401IncludesCorsHeaders() throws Exception {
+        mvc.perform(get("/api/notices").header("Origin", "http://localhost:5173"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    @DisplayName("CSRF 실패 403 응답에도 허용된 Origin의 CORS 헤더가 포함된다")
+    void csrf403IncludesCorsHeaders() throws Exception {
+        mvc.perform(post("/api/auth/login")
+                        .header("Origin", "http://localhost:5173")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"kim\",\"password\":\"secret12\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
     @Test

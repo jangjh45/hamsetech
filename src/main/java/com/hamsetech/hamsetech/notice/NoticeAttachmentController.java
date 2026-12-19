@@ -4,6 +4,7 @@ import com.hamsetech.hamsetech.admin.AdminLog;
 import com.hamsetech.hamsetech.admin.AdminLoggable;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
@@ -11,7 +12,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,10 +82,12 @@ public class NoticeAttachmentController {
                 : ResponseEntity.notFound().build();
     }
 
-    /** 한글 파일명은 ASCII 폴백과 RFC 5987 형식을 함께 준다 (OvertimeRecordController와 같은 방식). */
+    /** 한글 파일명은 ASCII 폴백과 RFC 5987 형식을 함께 주고 따옴표·제어문자 주입을 막는다. */
     private String contentDisposition(String filename) {
-        String encoded = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-        String ascii = filename.replaceAll("[^\\x20-\\x7E]", "_");
-        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
+        String safe = (filename == null || filename.isBlank()) ? "attachment" : filename;
+        return ContentDisposition.attachment()
+                .filename(safe, StandardCharsets.UTF_8)
+                .build()
+                .toString();
     }
 }
