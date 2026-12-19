@@ -31,6 +31,9 @@ CMD ["npm", "run", "dev"]
 # ─────────────────────────────────────────────
 FROM nginx:1.31-alpine AS prod
 
+# 베이스 이미지에 남은 Alpine 패키지 보안 취약점(busybox/ssl_client/zlib 등)을 빌드 시점에 패치
+RUN apk upgrade --no-cache
+
 # 빌드 결과물 복사
 COPY --from=builder /app/dist /usr/share/nginx/html
 

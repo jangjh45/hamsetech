@@ -14,8 +14,9 @@
  */
 export function isEmptyHtml(html: string): boolean {
   if (!html) return true
-  if (/<img\b/i.test(html)) return false
-  return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() === ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  if (doc.body.querySelector('img') !== null) return false
+  return (doc.body.textContent ?? '').replace(/\u00a0/g, ' ').trim() === ''
 }
 
 /**

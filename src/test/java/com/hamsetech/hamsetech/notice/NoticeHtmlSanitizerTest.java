@@ -122,6 +122,26 @@ class NoticeHtmlSanitizerTest {
         }
 
         @Test
+        @DisplayName("공백으로 구분된 여러 Quill 클래스는 유지되고 혼합된 비허용 클래스는 제거된다")
+        void multipleQuillClassesAndRejection() {
+            assertThat(sanitizer.sanitize("<p class=\"  ql-indent-1   ql-align-center  \">정렬</p>"))
+                    .contains("class=\"  ql-indent-1   ql-align-center  \"");
+            assertThat(sanitizer.sanitize("<p class=\"ql-indent-1 evil\">정렬</p>"))
+                    .doesNotContain("class=");
+        }
+
+        @Test
+        @DisplayName("반복되는 ql- 패턴에도 지수적 백트래킹 없이 즉시 거부한다")
+        void redosPatternRejectedQuickly() {
+            String adversarial = "ql-" + "-ql-".repeat(5000) + "!";
+            long startNanos = System.nanoTime();
+            String sanitized = sanitizer.sanitize("<p class=\"" + adversarial + "\">본문</p>");
+            long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
+            assertThat(sanitized).isEqualTo("<p>본문</p>");
+            assertThat(elapsedMillis).isLessThan(1000);
+        }
+
+        @Test
         @DisplayName("rgb()/rgba() 스타일이 살아남는다")
         void rgbColorSurvives() {
             // 여기서 rgb()/rgba()를 빼면 안 된다. 에디터는 색을 hex로 저장하지만

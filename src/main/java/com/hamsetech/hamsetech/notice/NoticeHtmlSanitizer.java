@@ -27,9 +27,9 @@ public class NoticeHtmlSanitizer {
     private static final Pattern ATTACHMENT_SRC =
             Pattern.compile("^/api/notices/attachments/\\d{1,19}/content$");
 
-    /** Quill이 정렬·들여쓰기·리스트에 쓰는 클래스만 통과시킨다. */
+    /** Quill이 정렬·들여쓰기·리스트에 쓰는 클래스만 통과시킨다. (토큰 사이 공백을 필수로 두어 ReDoS 방지) */
     private static final Pattern QUILL_CLASS =
-            Pattern.compile("^\\s*(ql-[a-z0-9\\-]+\\s*)+$");
+            Pattern.compile("^\\s*ql-[a-z0-9-]+(?:\\s+ql-[a-z0-9-]+)*\\s*$");
 
     /**
      * 허용할 인라인 CSS.
